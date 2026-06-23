@@ -13,8 +13,8 @@ export function enrichSnail(snail: typeof snailsTable.$inferSelect) {
   const { hunger, thirst, energy } = decayNeeds(snail);
   const calcium = snail.calcium;
   const happiness = computeHappiness(hunger, thirst, energy, calcium);
-  const { crystalCount, crystalProgress, crystalReadyToHarvest } = computeCrystals(happiness, snail.createdAt, snail.lastFedAt);
   const mineral = MINERALS.find(m => m.name === snail.crystalMineralType) ?? MINERALS[0];
+  const { crystalCount, crystalProgress, crystalReadyToHarvest } = computeCrystals(happiness, snail.createdAt, snail.lastFedAt, mineral.growthRate);
   const gemsPerHarvest = crystalReadyToHarvest ? computeGemsPerHarvest(crystalCount, mineral, happiness) : 0;
   const sellValue = computeSellValue(snail.rarity, mineral.rarity);
 

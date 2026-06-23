@@ -14,6 +14,8 @@ export interface MineralType {
   color: string;
   rarity: "common" | "uncommon" | "rare" | "legendary";
   gemsMultiplier: number;
+  /** Fraction of growth rate vs common (1.0). Rarer = slower. */
+  growthRate: number;
 }
 
 export interface FoodItem {
@@ -53,34 +55,34 @@ export const ROCK_TYPES: RockType[] = [
 ];
 
 export const MINERALS: MineralType[] = [
-  // Common (multiplier 0.7–1.2)
-  { name: "Quartz", color: "#E8E8F8", rarity: "common", gemsMultiplier: 1.0 },
-  { name: "Calcite", color: "#F5F0E0", rarity: "common", gemsMultiplier: 0.8 },
-  { name: "Pyrite", color: "#C8A830", rarity: "common", gemsMultiplier: 1.2 },
-  { name: "Mica", color: "#D8D0C0", rarity: "common", gemsMultiplier: 0.9 },
-  { name: "Feldspar", color: "#E0C8B8", rarity: "common", gemsMultiplier: 0.8 },
-  { name: "Olivine", color: "#7A9A5A", rarity: "common", gemsMultiplier: 1.0 },
-  { name: "Aragonite", color: "#F8ECD8", rarity: "common", gemsMultiplier: 0.9 },
-  { name: "Pyroxene", color: "#3A4830", rarity: "common", gemsMultiplier: 0.9 },
-  { name: "Flint", color: "#8A8878", rarity: "common", gemsMultiplier: 0.7 },
-  // Uncommon (multiplier 1.6–2.2)
-  { name: "Amethyst", color: "#9B5FCF", rarity: "uncommon", gemsMultiplier: 2.0 },
-  { name: "Malachite", color: "#3A9A5A", rarity: "uncommon", gemsMultiplier: 1.8 },
-  { name: "Azurite", color: "#1A58B0", rarity: "uncommon", gemsMultiplier: 1.9 },
-  { name: "Agate", color: "#C87840", rarity: "uncommon", gemsMultiplier: 1.6 },
-  { name: "Tourmaline", color: "#E0509A", rarity: "uncommon", gemsMultiplier: 2.2 },
-  { name: "Garnet", color: "#8B2020", rarity: "uncommon", gemsMultiplier: 2.0 },
-  // Rare (multiplier 3.5–4.5)
-  { name: "Beryl", color: "#5AC8B0", rarity: "rare", gemsMultiplier: 4.0 },
-  { name: "Topaz", color: "#E8B040", rarity: "rare", gemsMultiplier: 4.5 },
-  { name: "Fluorite", color: "#40C8D8", rarity: "rare", gemsMultiplier: 3.5 },
-  { name: "Rhodonite", color: "#CC6080", rarity: "rare", gemsMultiplier: 3.8 },
-  // Legendary (multiplier 12–20)
-  { name: "Diamond", color: "#F0F8FF", rarity: "legendary", gemsMultiplier: 15.0 },
-  { name: "Ruby", color: "#CC1030", rarity: "legendary", gemsMultiplier: 12.0 },
-  { name: "Sapphire", color: "#1830B0", rarity: "legendary", gemsMultiplier: 12.0 },
-  { name: "Benitoite", color: "#1850E0", rarity: "legendary", gemsMultiplier: 20.0 },
-  { name: "Alexandrite", color: "#4A8840", rarity: "legendary", gemsMultiplier: 18.0 },
+  // Common — fast growth (1 crystal ~2h at 100% happiness), low gems
+  { name: "Quartz",    color: "#E8E8F8", rarity: "common",    gemsMultiplier: 1.0, growthRate: 1.00 },
+  { name: "Calcite",   color: "#F5F0E0", rarity: "common",    gemsMultiplier: 0.8, growthRate: 1.00 },
+  { name: "Pyrite",    color: "#C8A830", rarity: "common",    gemsMultiplier: 1.2, growthRate: 0.90 },
+  { name: "Mica",      color: "#D8D0C0", rarity: "common",    gemsMultiplier: 0.9, growthRate: 1.00 },
+  { name: "Feldspar",  color: "#E0C8B8", rarity: "common",    gemsMultiplier: 0.8, growthRate: 1.00 },
+  { name: "Olivine",   color: "#7A9A5A", rarity: "common",    gemsMultiplier: 1.0, growthRate: 0.95 },
+  { name: "Aragonite", color: "#F8ECD8", rarity: "common",    gemsMultiplier: 0.9, growthRate: 1.00 },
+  { name: "Pyroxene",  color: "#3A4830", rarity: "common",    gemsMultiplier: 0.9, growthRate: 0.95 },
+  { name: "Flint",     color: "#8A8878", rarity: "common",    gemsMultiplier: 0.7, growthRate: 1.10 },
+  // Uncommon — moderate growth (~4–5h), higher gems
+  { name: "Amethyst",  color: "#9B5FCF", rarity: "uncommon",  gemsMultiplier: 2.0, growthRate: 0.50 },
+  { name: "Malachite", color: "#3A9A5A", rarity: "uncommon",  gemsMultiplier: 1.8, growthRate: 0.55 },
+  { name: "Azurite",   color: "#1A58B0", rarity: "uncommon",  gemsMultiplier: 1.9, growthRate: 0.52 },
+  { name: "Agate",     color: "#C87840", rarity: "uncommon",  gemsMultiplier: 1.6, growthRate: 0.58 },
+  { name: "Tourmaline",color: "#E0509A", rarity: "uncommon",  gemsMultiplier: 2.2, growthRate: 0.45 },
+  { name: "Garnet",    color: "#8B2020", rarity: "uncommon",  gemsMultiplier: 2.0, growthRate: 0.50 },
+  // Rare — slow growth (~8–12h), much higher gems
+  { name: "Beryl",     color: "#5AC8B0", rarity: "rare",      gemsMultiplier: 4.0, growthRate: 0.22 },
+  { name: "Topaz",     color: "#E8B040", rarity: "rare",      gemsMultiplier: 4.5, growthRate: 0.20 },
+  { name: "Fluorite",  color: "#40C8D8", rarity: "rare",      gemsMultiplier: 3.5, growthRate: 0.25 },
+  { name: "Rhodonite", color: "#CC6080", rarity: "rare",      gemsMultiplier: 3.8, growthRate: 0.23 },
+  // Legendary — very slow growth (~20–30h), massive gems payoff
+  { name: "Diamond",   color: "#F0F8FF", rarity: "legendary", gemsMultiplier: 15.0, growthRate: 0.08 },
+  { name: "Ruby",      color: "#CC1030", rarity: "legendary", gemsMultiplier: 12.0, growthRate: 0.09 },
+  { name: "Sapphire",  color: "#1830B0", rarity: "legendary", gemsMultiplier: 12.0, growthRate: 0.09 },
+  { name: "Benitoite", color: "#1850E0", rarity: "legendary", gemsMultiplier: 20.0, growthRate: 0.06 },
+  { name: "Alexandrite",color:"#4A8840", rarity: "legendary", gemsMultiplier: 18.0, growthRate: 0.07 },
 ];
 
 export const FOODS: FoodItem[] = [
@@ -170,12 +172,14 @@ export function computeCrystals(
   happiness: number,
   createdAt: Date,
   lastHarvestAt: Date | null,
+  mineralGrowthRate = 1.0,
 ): { crystalCount: number; crystalProgress: number; crystalReadyToHarvest: boolean } {
   const baseline = lastHarvestAt ?? createdAt;
   const hoursElapsed = (Date.now() - baseline.getTime()) / (60 * 60 * 1000);
-  // At 100 happiness, 1 crystal per 2 hours. At 0 happiness, effectively 0.
-  const growthRate = (happiness / 100) * 0.5;
-  const rawCrystals = hoursElapsed * growthRate;
+  // Base: 1 crystal per 2h at 100% happiness for common minerals.
+  // Rarer minerals multiply this down (e.g. legendary = 0.08 → ~25h per crystal).
+  const happinessFactor = (happiness / 100) * 0.5;
+  const rawCrystals = hoursElapsed * happinessFactor * mineralGrowthRate;
   const crystalCount = Math.min(Math.floor(rawCrystals), 10);
   const crystalProgress = rawCrystals < 10 ? rawCrystals - Math.floor(rawCrystals) : 1;
   return { crystalCount, crystalProgress: Math.round(crystalProgress * 100) / 100, crystalReadyToHarvest: crystalCount >= 3 };

@@ -117,6 +117,69 @@ router.get("/marketplace", async (req, res) => {
   return res.json([...playerListings, ...npcListings]);
 });
 
+// POST /marketplace/:id/trade — swap one of your snails for an NPC listing
+router.post("/marketplace/:id/trade", async (req, res) => {
+  const listingId = req.params.id;
+  const { snailId } = req.body ?? {};
+  if (!snailId || typeof snailId !== "number") {
+    return res.status(400).json({ error: "snailId is required" });
+  }
+
+  if (!listingId.startsWith("npc-")) {
+    return res.status(400).json({ error: "Can only trade for NPC listings" });
+  }
+
+  const npcListings = generateNpcListings(8);
+  const listing = npcListings.find(l => l.id === listingId);
+  if (!listing) return res.status(404).json({ error: "Listing not found or has expired" });
+
+  const [yourSnail] = await db.select().from(snailsTable).where(eq(snailsTable.id, snailId));
+  if (!yourSnail || yourSnail.playerId !== 1) {
+    return res.status(404).json({ error: "Your snail not found" });
+  }
+  if (yourSnail.isListed) {
+    return res.status(400).json({ error: "Delist your snail from the marketplace before trading it" });
+  }
+
+  const yourMineral = MINERALS.find(m => m.name === yourSnail.crystalMineralType) ?? MINERALS[0];
+  const yourValue = computeSellValue(yourSnail.rarity, yourMineral.rarity);
+  const theirValue = listing.askingPrice;
+  const gemDiff = theirValue - yourValue; // positive = you pay more
+
+  const player = await getOrCreatePlayer();
+  if (gemDiff > 0 && player.gems < gemDiff) {
+    return res.status(400).json({ error: `Not enough gems for value difference. Need ${gemDiff}, have ${player.gems}` });
+  }
+
+  // Remove your snail, create their snail, adjust gems
+  await db.delete(snailsTable).where(eq(snailsTable.id, snailId));
+
+  const theirMineral = MINERALS.find(m => m.name === listing.crystalMineralType) ?? MINERALS[0];
+  const [newSnail] = await db.insert(snailsTable).values({
+    playerId: 1,
+    name: listing.snailName,
+    rockType: listing.rockType,
+    rarity: listing.rarity,
+    shellColor: listing.shellColor,
+    bodyColor: listing.bodyColor,
+    crystalMineralType: theirMineral.name,
+    crystalMineralColor: theirMineral.color,
+    happiness: 75,
+    hunger: 70,
+    thirst: 70,
+    energy: 85,
+    calcium: 65,
+    crystalCount: 0,
+    isAsleep: false,
+    isListed: false,
+  }).returning();
+
+  const newGems = player.gems - gemDiff; // subtracts if positive, adds if negative
+  await db.update(playersTable).set({ gems: newGems }).where(eq(playersTable.id, 1));
+
+  return res.json({ snail: enrichSnail(newSnail), gemDiff, newPlayerGems: newGems });
+});
+
 router.post("/marketplace/:id/buy", async (req, res) => {
   const listingId = req.params.id;
   const player = await getOrCreatePlayer();
