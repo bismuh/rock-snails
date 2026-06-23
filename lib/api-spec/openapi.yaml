@@ -1,22 +1,31 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Rock Snail Garden API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: player
+    description: Player state and currency
+  - name: snails
+    description: Snail management
+  - name: gacha
+    description: Gacha pulls for new snails
+  - name: breeding
+    description: Snail breeding
+  - name: catalog
+    description: Rock types and food catalog
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +33,577 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /player:
+    get:
+      operationId: getPlayer
+      tags: [player]
+      summary: Get player state (currency, stats, total snails)
+      responses:
+        "200":
+          description: Player state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Player"
+
+  /player/summary:
+    get:
+      operationId: getPlayerSummary
+      tags: [player]
+      summary: Dashboard summary (happiness avg, total crystals ready, richest snail)
+      responses:
+        "200":
+          description: Summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerSummary"
+
+  /snails:
+    get:
+      operationId: getSnails
+      tags: [snails]
+      summary: List all player's snails
+      responses:
+        "200":
+          description: List of snails
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Snail"
+
+  /snails/{id}:
+    get:
+      operationId: getSnail
+      tags: [snails]
+      summary: Get a single snail by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The snail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /snails/{id}/name:
+    patch:
+      operationId: renameSnail
+      tags: [snails]
+      summary: Rename a snail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameSnailInput"
+      responses:
+        "200":
+          description: Updated snail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /snails/{id}/feed:
+    post:
+      operationId: feedSnail
+      tags: [snails]
+      summary: Feed a snail (with a food type from the catalog)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedInput"
+      responses:
+        "200":
+          description: Updated snail after feeding
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snail"
+        "400":
+          description: Bad request (e.g. not hungry, food not found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /snails/{id}/mist:
+    post:
+      operationId: mistSnail
+      tags: [snails]
+      summary: Mist a snail to restore humidity/thirst need
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated snail after misting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /snails/{id}/interact:
+    post:
+      operationId: interactSnail
+      tags: [snails]
+      summary: Gently interact with a snail (boost happiness)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated snail after interaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snail"
+        "400":
+          description: Snail is tired or overstimulated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /snails/{id}/harvest:
+    post:
+      operationId: harvestSnail
+      tags: [snails]
+      summary: Harvest grown crystals from a snail, earning gems
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Harvest result including gems earned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HarvestResult"
+        "400":
+          description: No crystals to harvest yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /gacha/pull:
+    post:
+      operationId: gachaPull
+      tags: [gacha]
+      summary: Spend gems to pull a random snail from the gacha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GachaInput"
+      responses:
+        "200":
+          description: Newly pulled snail(s)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GachaResult"
+        "400":
+          description: Not enough gems
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /breed:
+    post:
+      operationId: breedSnails
+      tags: [breeding]
+      summary: Breed two snails to produce an offspring snail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BreedInput"
+      responses:
+        "200":
+          description: Offspring snail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BreedResult"
+        "400":
+          description: Invalid pair or snails not ready to breed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Snail not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /catalog/rock-types:
+    get:
+      operationId: getRockTypes
+      tags: [catalog]
+      summary: List all rock shell types with rarities and crystal compatibility
+      responses:
+        "200":
+          description: Rock types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RockType"
+
+  /catalog/foods:
+    get:
+      operationId: getFoods
+      tags: [catalog]
+      summary: List all available foods snails can eat (biologically accurate)
+      responses:
+        "200":
+          description: Food list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Food"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    Player:
+      type: object
+      required: [id, gems, totalSnails, totalHarvested, createdAt]
+      properties:
+        id:
+          type: integer
+        gems:
+          type: integer
+          description: Primary in-game currency
+        totalSnails:
+          type: integer
+        totalHarvested:
+          type: integer
+          description: Total gems harvested over all time
+        createdAt:
+          type: string
+          format: date-time
+
+    PlayerSummary:
+      type: object
+      required: [gems, totalSnails, avgHappiness, crystalsReady, happiestSnailName, totalCrystalsGrown]
+      properties:
+        gems:
+          type: integer
+        totalSnails:
+          type: integer
+        avgHappiness:
+          type: number
+          description: Average happiness across all snails (0–100)
+        crystalsReady:
+          type: integer
+          description: Number of snails with crystals ready to harvest
+        happiestSnailName:
+          type: ["string", "null"]
+        totalCrystalsGrown:
+          type: integer
+
+    Snail:
+      type: object
+      required:
+        - id
+        - name
+        - rockType
+        - shellColor
+        - bodyColor
+        - happiness
+        - hunger
+        - thirst
+        - energy
+        - calcium
+        - crystalCount
+        - crystalReadyToHarvest
+        - crystalMineralType
+        - happiness
+        - lastFedAt
+        - lastMistedAt
+        - lastInteractedAt
+        - breedCooldownUntil
+        - isAsleep
+        - createdAt
+        - rarity
+        - parentAId
+        - parentBId
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        rockType:
+          type: string
+          description: The rock type of the snail's shell (e.g. Granite, Obsidian)
+        rarity:
+          type: string
+          enum: [common, uncommon, rare, legendary]
+        shellColor:
+          type: string
+          description: Hex color of the shell
+        bodyColor:
+          type: string
+          description: Hex color of the snail body
+        crystalMineralType:
+          type: string
+          description: The mineral type growing on this snail's back
+        crystalMineralColor:
+          type: string
+          description: Hex color of the mineral
+        happiness:
+          type: number
+          description: 0–100
+        hunger:
+          type: number
+          description: 0–100, 100 means fully fed
+        thirst:
+          type: number
+          description: 0–100, 100 means fully hydrated
+        energy:
+          type: number
+          description: 0–100, 100 means fully rested
+        calcium:
+          type: number
+          description: 0–100, shell health. Low calcium slows crystal growth
+        crystalCount:
+          type: integer
+          description: Number of crystals grown on this snail
+        crystalReadyToHarvest:
+          type: boolean
+          description: Whether crystals can be harvested
+        gemsPerHarvest:
+          type: integer
+          description: Estimated gems a harvest would yield right now
+        isAsleep:
+          type: boolean
+        lastFedAt:
+          type: ["string", "null"]
+          format: date-time
+        lastMistedAt:
+          type: ["string", "null"]
+          format: date-time
+        lastInteractedAt:
+          type: ["string", "null"]
+          format: date-time
+        breedCooldownUntil:
+          type: ["string", "null"]
+          format: date-time
+          description: Snail cannot breed until this timestamp passes
+        parentAId:
+          type: ["integer", "null"]
+        parentBId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    RenameSnailInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 32
+
+    FeedInput:
+      type: object
+      required: [foodId]
+      properties:
+        foodId:
+          type: integer
+
+    HarvestResult:
+      type: object
+      required: [gemsEarned, crystalsHarvested, snail, newPlayerGems]
+      properties:
+        gemsEarned:
+          type: integer
+        crystalsHarvested:
+          type: integer
+        snail:
+          $ref: "#/components/schemas/Snail"
+        newPlayerGems:
+          type: integer
+
+    GachaInput:
+      type: object
+      required: [pullCount]
+      properties:
+        pullCount:
+          type: integer
+          enum: [1, 10]
+          description: 1 pull costs 100 gems, 10-pull costs 900 gems
+
+    GachaResult:
+      type: object
+      required: [snails, gemsSpent, newPlayerGems]
+      properties:
+        snails:
+          type: array
+          items:
+            $ref: "#/components/schemas/Snail"
+        gemsSpent:
+          type: integer
+        newPlayerGems:
+          type: integer
+
+    BreedInput:
+      type: object
+      required: [snailAId, snailBId]
+      properties:
+        snailAId:
+          type: integer
+        snailBId:
+          type: integer
+
+    BreedResult:
+      type: object
+      required: [offspring, gemsSpent, newPlayerGems]
+      properties:
+        offspring:
+          $ref: "#/components/schemas/Snail"
+        gemsSpent:
+          type: integer
+        newPlayerGems:
+          type: integer
+
+    RockType:
+      type: object
+      required: [id, name, category, rarity, gachaProbability, description, compatibleMinerals]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [igneous, sedimentary, metamorphic]
+        rarity:
+          type: string
+          enum: [common, uncommon, rare, legendary]
+        gachaProbability:
+          type: number
+          description: Probability 0–1 of appearing in a gacha pull
+        description:
+          type: string
+        compatibleMinerals:
+          type: array
+          items:
+            type: string
+
+    Food:
+      type: object
+      required: [id, name, description, hungerRestore, calciumBonus, happinessBonus, biologyNote]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        hungerRestore:
+          type: integer
+          description: How much hunger it restores (0–50)
+        calciumBonus:
+          type: integer
+          description: Bonus calcium points
+        happinessBonus:
+          type: integer
+          description: Bonus happiness
+        biologyNote:
+          type: string
+          description: Why snails eat this in the wild

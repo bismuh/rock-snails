@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Rock Snail Garden"
+version = "1.0.0"
+id = "artifacts/rock-snail-garden"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22289
+
+[services.development]
+run = "pnpm --filter @workspace/rock-snail-garden run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/rock-snail-garden", "run", "build" ]
+publicDir = "artifacts/rock-snail-garden/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22289"
+BASE_PATH = "/"
