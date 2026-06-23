@@ -27,39 +27,33 @@ export interface FoodItem {
 }
 
 export const ROCK_TYPES: RockType[] = [
-  // Common igneous
   { id: "granite", name: "Granite", category: "igneous", rarity: "common", gachaProbability: 0.12, description: "The most abundant intrusive igneous rock, speckled with quartz and feldspar.", shellColor: "#C0A98E", compatibleMinerals: ["Quartz", "Feldspar", "Mica"] },
   { id: "basalt", name: "Basalt", category: "igneous", rarity: "common", gachaProbability: 0.12, description: "Fine-grained, dark volcanic rock that forms much of the ocean floor.", shellColor: "#4A4A52", compatibleMinerals: ["Pyrite", "Calcite", "Olivine"] },
-  // Common sedimentary
   { id: "sandstone", name: "Sandstone", category: "sedimentary", rarity: "common", gachaProbability: 0.10, description: "Warm-hued rock formed from compressed sand grains, often showing beautiful layers.", shellColor: "#D4956A", compatibleMinerals: ["Quartz", "Calcite", "Agate"] },
   { id: "limestone", name: "Limestone", category: "sedimentary", rarity: "common", gachaProbability: 0.10, description: "Pale sedimentary rock composed mostly of calcium carbonate from ancient sea life.", shellColor: "#E8DCCC", compatibleMinerals: ["Calcite", "Aragonite", "Quartz"] },
   { id: "shale", name: "Shale", category: "sedimentary", rarity: "common", gachaProbability: 0.08, description: "Fine-grained sedimentary rock formed from compacted mud and clay.", shellColor: "#7A7A8C", compatibleMinerals: ["Pyrite", "Calcite", "Mica"] },
   { id: "chalk", name: "Chalk", category: "sedimentary", rarity: "common", gachaProbability: 0.08, description: "A soft white limestone made of microscopic shells of plankton.", shellColor: "#F5F0E8", compatibleMinerals: ["Calcite", "Flint", "Pyrite"] },
-  // Uncommon metamorphic
   { id: "marble", name: "Marble", category: "metamorphic", rarity: "uncommon", gachaProbability: 0.05, description: "Recrystallized limestone with swirling veins of color — nature's own artwork.", shellColor: "#EDE8DF", compatibleMinerals: ["Calcite", "Tourmaline", "Garnet"] },
   { id: "quartzite", name: "Quartzite", category: "metamorphic", rarity: "uncommon", gachaProbability: 0.05, description: "Extremely hard metamorphic rock formed from sandstone, pure white to pink.", shellColor: "#F2E8E0", compatibleMinerals: ["Quartz", "Garnet", "Topaz"] },
   { id: "slate", name: "Slate", category: "metamorphic", rarity: "uncommon", gachaProbability: 0.05, description: "Fine-grained metamorphic rock that splits into thin, flat layers.", shellColor: "#5C6672", compatibleMinerals: ["Pyrite", "Garnet", "Mica"] },
   { id: "schist", name: "Schist", category: "metamorphic", rarity: "uncommon", gachaProbability: 0.035, description: "Glittery, medium-grade metamorphic rock abundant with mica flakes.", shellColor: "#8C8070", compatibleMinerals: ["Mica", "Garnet", "Tourmaline"] },
-  // Uncommon igneous
   { id: "obsidian", name: "Obsidian", category: "igneous", rarity: "uncommon", gachaProbability: 0.05, description: "Volcanic glass formed from rapidly cooling lava — mirror-smooth and jet-black.", shellColor: "#1C1C2E", compatibleMinerals: ["Quartz", "Amethyst", "Tourmaline"] },
   { id: "gneiss", name: "Gneiss", category: "metamorphic", rarity: "uncommon", gachaProbability: 0.035, description: "Banded high-grade metamorphic rock with dramatic light and dark striping.", shellColor: "#A89880", compatibleMinerals: ["Feldspar", "Mica", "Garnet"] },
-  // Rare
   { id: "diorite", name: "Diorite", category: "igneous", rarity: "rare", gachaProbability: 0.02, description: "Salt-and-pepper intrusive rock prized in ancient Egypt for carving statues.", shellColor: "#8C8C96", compatibleMinerals: ["Tourmaline", "Garnet", "Beryl"] },
   { id: "gabbro", name: "Gabbro", category: "igneous", rarity: "rare", gachaProbability: 0.02, description: "Coarse-grained dark intrusive rock that forms the base of oceanic crust.", shellColor: "#2A3040", compatibleMinerals: ["Garnet", "Pyroxene", "Tourmaline"] },
   { id: "rhyolite", name: "Rhyolite", category: "igneous", rarity: "rare", gachaProbability: 0.02, description: "Fine-grained volcanic rock with the same composition as granite, often streaked with pink.", shellColor: "#D4A0A0", compatibleMinerals: ["Quartz", "Topaz", "Beryl"] },
   { id: "pegmatite", name: "Pegmatite", category: "igneous", rarity: "rare", gachaProbability: 0.02, description: "Exceptionally coarse igneous rock — the source of many gem minerals.", shellColor: "#B8A8C8", compatibleMinerals: ["Beryl", "Tourmaline", "Topaz"] },
   { id: "pumice", name: "Pumice", category: "igneous", rarity: "rare", gachaProbability: 0.02, description: "Frothy volcanic glass so porous it floats on water, formed in explosive eruptions.", shellColor: "#C8C8C0", compatibleMinerals: ["Quartz", "Feldspar", "Calcite"] },
   { id: "tuff", name: "Tuff", category: "igneous", rarity: "rare", gachaProbability: 0.02, description: "Rock formed from volcanic ash compacted over time, light and often layered.", shellColor: "#B0A898", compatibleMinerals: ["Calcite", "Quartz", "Amethyst"] },
-  // Legendary
   { id: "kimberlite", name: "Kimberlite", category: "igneous", rarity: "legendary", gachaProbability: 0.01, description: "Rare volcanic rock and the primary source of diamonds — formed deep in the mantle.", shellColor: "#3D2B4A", compatibleMinerals: ["Diamond", "Garnet", "Ruby"] },
   { id: "komatiite", name: "Komatiite", category: "igneous", rarity: "legendary", gachaProbability: 0.005, description: "Ancient ultra-hot lava from early Earth — virtually nonexistent in the modern world.", shellColor: "#1A2E1A", compatibleMinerals: ["Ruby", "Sapphire", "Alexandrite"] },
-  { id: "carbonatite", name: "Carbonatite", category: "igneous", rarity: "legendary", gachaProbability: 0.005, description: "Exceedingly rare igneous rock composed mostly of carbonate minerals. Under 50 known occurrences.", shellColor: "#E8D0C0", compatibleMinerals: ["Benitoite", "Alexandrite", "Diamond"] },
+  { id: "carbonatite", name: "Carbonatite", category: "igneous", rarity: "legendary", gachaProbability: 0.005, description: "Exceedingly rare igneous rock composed mostly of carbonate minerals.", shellColor: "#E8D0C0", compatibleMinerals: ["Benitoite", "Alexandrite", "Diamond"] },
   { id: "eclogite", name: "Eclogite", category: "metamorphic", rarity: "legendary", gachaProbability: 0.005, description: "A stunning red-green metamorphic rock formed at extreme pressure deep in Earth's crust.", shellColor: "#4A6840", compatibleMinerals: ["Garnet", "Sapphire", "Ruby"] },
   { id: "jadeitite", name: "Jadeitite", category: "metamorphic", rarity: "legendary", gachaProbability: 0.005, description: "The rarest jade — pure jadeite gemstone rock, sacred in many cultures for millennia.", shellColor: "#3A7A5A", compatibleMinerals: ["Sapphire", "Alexandrite", "Benitoite"] },
 ];
 
 export const MINERALS: MineralType[] = [
-  // Common
+  // Common (multiplier 0.7–1.2)
   { name: "Quartz", color: "#E8E8F8", rarity: "common", gemsMultiplier: 1.0 },
   { name: "Calcite", color: "#F5F0E0", rarity: "common", gemsMultiplier: 0.8 },
   { name: "Pyrite", color: "#C8A830", rarity: "common", gemsMultiplier: 1.2 },
@@ -69,19 +63,19 @@ export const MINERALS: MineralType[] = [
   { name: "Aragonite", color: "#F8ECD8", rarity: "common", gemsMultiplier: 0.9 },
   { name: "Pyroxene", color: "#3A4830", rarity: "common", gemsMultiplier: 0.9 },
   { name: "Flint", color: "#8A8878", rarity: "common", gemsMultiplier: 0.7 },
-  // Uncommon
+  // Uncommon (multiplier 1.6–2.2)
   { name: "Amethyst", color: "#9B5FCF", rarity: "uncommon", gemsMultiplier: 2.0 },
   { name: "Malachite", color: "#3A9A5A", rarity: "uncommon", gemsMultiplier: 1.8 },
   { name: "Azurite", color: "#1A58B0", rarity: "uncommon", gemsMultiplier: 1.9 },
   { name: "Agate", color: "#C87840", rarity: "uncommon", gemsMultiplier: 1.6 },
   { name: "Tourmaline", color: "#E0509A", rarity: "uncommon", gemsMultiplier: 2.2 },
   { name: "Garnet", color: "#8B2020", rarity: "uncommon", gemsMultiplier: 2.0 },
-  // Rare
+  // Rare (multiplier 3.5–4.5)
   { name: "Beryl", color: "#5AC8B0", rarity: "rare", gemsMultiplier: 4.0 },
   { name: "Topaz", color: "#E8B040", rarity: "rare", gemsMultiplier: 4.5 },
   { name: "Fluorite", color: "#40C8D8", rarity: "rare", gemsMultiplier: 3.5 },
   { name: "Rhodonite", color: "#CC6080", rarity: "rare", gemsMultiplier: 3.8 },
-  // Legendary
+  // Legendary (multiplier 12–20)
   { name: "Diamond", color: "#F0F8FF", rarity: "legendary", gemsMultiplier: 15.0 },
   { name: "Ruby", color: "#CC1030", rarity: "legendary", gemsMultiplier: 12.0 },
   { name: "Sapphire", color: "#1830B0", rarity: "legendary", gemsMultiplier: 12.0 },
@@ -107,6 +101,13 @@ export const SNAIL_BODY_COLORS = [
   "#D0B8A0", "#C8A07A", "#E0C0A8", "#B09068", "#D8C0A0",
 ];
 
+// NPC trader names for marketplace
+export const NPC_TRADERS = [
+  "Petra Stonemoss", "Felix Quarry", "Olivia Shale", "Bruno Basalt",
+  "Seraphina Flint", "Garnet Walsh", "Topaz Hendricks", "Obsidius Grey",
+  "Marina Chalk", "Donovan Schist",
+];
+
 export function pickWeightedRandom<T extends { gachaProbability: number }>(items: T[]): T {
   const total = items.reduce((sum, item) => sum + item.gachaProbability, 0);
   let rand = Math.random() * total;
@@ -118,8 +119,7 @@ export function pickWeightedRandom<T extends { gachaProbability: number }>(items
 }
 
 export function assignMineralForRock(rockType: RockType): MineralType {
-  const rockDef = ROCK_TYPES.find(r => r.id === rockType.id) ?? rockType;
-  const compatible = rockDef.compatibleMinerals;
+  const compatible = rockType.compatibleMinerals;
   const mineralName = compatible[Math.floor(Math.random() * compatible.length)];
   return MINERALS.find(m => m.name === mineralName) ?? MINERALS[0];
 }
@@ -134,16 +134,19 @@ export function computeGemsPerHarvest(crystalCount: number, mineral: MineralType
   return Math.max(1, Math.round(base * happinessMult));
 }
 
+// Sell value based on both rock rarity and mineral rarity
+export function computeSellValue(rockRarity: string, mineralRarity: string): number {
+  const rockBase: Record<string, number> = { common: 15, uncommon: 35, rare: 90, legendary: 250 };
+  const mineralBase: Record<string, number> = { common: 5, uncommon: 20, rare: 60, legendary: 180 };
+  return (rockBase[rockRarity] ?? 15) + (mineralBase[mineralRarity] ?? 5);
+}
+
 export const MINUTES = 60 * 1000;
 
 export function decayNeeds(snail: {
-  hunger: number;
-  thirst: number;
-  energy: number;
-  lastFedAt: Date | null;
-  lastMistedAt: Date | null;
-  lastInteractedAt: Date | null;
-  isAsleep: boolean;
+  hunger: number; thirst: number; energy: number;
+  lastFedAt: Date | null; lastMistedAt: Date | null;
+  lastInteractedAt: Date | null; isAsleep: boolean;
 }) {
   const now = Date.now();
   let { hunger, thirst, energy } = snail;
@@ -152,10 +155,8 @@ export function decayNeeds(snail: {
   const mistedAgo = snail.lastMistedAt ? (now - snail.lastMistedAt.getTime()) / MINUTES : 120;
   const interactedAgo = snail.lastInteractedAt ? (now - snail.lastInteractedAt.getTime()) / MINUTES : 120;
 
-  // Decay rates: snails are slow — needs drop gently over 2 hours for full drain
   hunger = Math.max(0, 80 - (fedAgo / 120) * 80);
   thirst = Math.max(0, 80 - (mistedAgo / 80) * 80);
-  // Energy recovers when asleep, drains slightly when active
   if (snail.isAsleep) {
     energy = Math.min(100, energy + (interactedAgo / 60) * 20);
   } else {
@@ -169,11 +170,13 @@ export function computeCrystals(
   happiness: number,
   createdAt: Date,
   lastHarvestAt: Date | null,
-): { crystalCount: number; crystalReadyToHarvest: boolean } {
+): { crystalCount: number; crystalProgress: number; crystalReadyToHarvest: boolean } {
   const baseline = lastHarvestAt ?? createdAt;
   const hoursElapsed = (Date.now() - baseline.getTime()) / (60 * 60 * 1000);
-  // Crystals grow based on happiness: at 100 happiness, 1 crystal per 2 hours
+  // At 100 happiness, 1 crystal per 2 hours. At 0 happiness, effectively 0.
   const growthRate = (happiness / 100) * 0.5;
-  const crystalCount = Math.floor(hoursElapsed * growthRate);
-  return { crystalCount: Math.min(crystalCount, 10), crystalReadyToHarvest: crystalCount >= 3 };
+  const rawCrystals = hoursElapsed * growthRate;
+  const crystalCount = Math.min(Math.floor(rawCrystals), 10);
+  const crystalProgress = rawCrystals < 10 ? rawCrystals - Math.floor(rawCrystals) : 1;
+  return { crystalCount, crystalProgress: Math.round(crystalProgress * 100) / 100, crystalReadyToHarvest: crystalCount >= 3 };
 }

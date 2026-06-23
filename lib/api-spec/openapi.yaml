@@ -19,6 +19,8 @@ tags:
     description: Snail breeding
   - name: catalog
     description: Rock types and food catalog
+  - name: marketplace
+    description: Snail marketplace and trading
 
 paths:
   /healthz:
@@ -64,7 +66,7 @@ paths:
     get:
       operationId: getSnails
       tags: [snails]
-      summary: List all player's snails
+      summary: List all player's snails (excludes listed-on-marketplace snails)
       responses:
         "200":
           description: List of snails
@@ -255,6 +257,99 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /snails/{id}/sell:
+    post:
+      operationId: sellSnail
+      tags: [snails]
+      summary: Instantly sell a snail for gems
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Sell result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellResult"
+        "400":
+          description: Cannot sell (snail is listed or not found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /snails/{id}/list:
+    post:
+      operationId: listSnailOnMarket
+      tags: [snails]
+      summary: List a snail on the marketplace for a asking price
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListSnailInput"
+      responses:
+        "200":
+          description: Updated snail now listed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snail"
+        "400":
+          description: Cannot list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /snails/{id}/delist:
+    post:
+      operationId: delistSnailFromMarket
+      tags: [snails]
+      summary: Remove a snail from the marketplace (bring back to garden)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Snail back in garden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Snail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /gacha/pull:
     post:
       operationId: gachaPull
@@ -341,6 +436,52 @@ paths:
                 items:
                   $ref: "#/components/schemas/Food"
 
+  /marketplace:
+    get:
+      operationId: getMarketplace
+      tags: [marketplace]
+      summary: List all available snails on the marketplace (player listings + NPC offers)
+      responses:
+        "200":
+          description: Marketplace listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MarketplaceListing"
+
+  /marketplace/{id}/buy:
+    post:
+      operationId: buyMarketplaceListing
+      tags: [marketplace]
+      summary: Buy a snail listing from the marketplace
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Purchase result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuyResult"
+        "400":
+          description: Not enough gems or listing unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Listing not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -400,6 +541,7 @@ components:
         - id
         - name
         - rockType
+        - rarity
         - shellColor
         - bodyColor
         - happiness
@@ -408,18 +550,23 @@ components:
         - energy
         - calcium
         - crystalCount
+        - crystalProgress
         - crystalReadyToHarvest
         - crystalMineralType
-        - happiness
+        - crystalMineralColor
+        - mineralRarity
+        - mineralGemsMultiplier
+        - gemsPerHarvest
+        - sellValue
+        - isAsleep
+        - isListed
         - lastFedAt
         - lastMistedAt
         - lastInteractedAt
         - breedCooldownUntil
-        - isAsleep
-        - createdAt
-        - rarity
         - parentAId
         - parentBId
+        - createdAt
       properties:
         id:
           type: integer
@@ -427,48 +574,54 @@ components:
           type: string
         rockType:
           type: string
-          description: The rock type of the snail's shell (e.g. Granite, Obsidian)
         rarity:
           type: string
           enum: [common, uncommon, rare, legendary]
         shellColor:
           type: string
-          description: Hex color of the shell
         bodyColor:
           type: string
-          description: Hex color of the snail body
         crystalMineralType:
           type: string
-          description: The mineral type growing on this snail's back
         crystalMineralColor:
           type: string
-          description: Hex color of the mineral
+        mineralRarity:
+          type: string
+          enum: [common, uncommon, rare, legendary]
+          description: Separate rarity for the mineral grown — rarer = more gems per harvest
+        mineralGemsMultiplier:
+          type: number
+          description: Multiplier applied to gem earnings on harvest
         happiness:
           type: number
-          description: 0–100
         hunger:
           type: number
-          description: 0–100, 100 means fully fed
         thirst:
           type: number
-          description: 0–100, 100 means fully hydrated
         energy:
           type: number
-          description: 0–100, 100 means fully rested
         calcium:
           type: number
-          description: 0–100, shell health. Low calcium slows crystal growth
         crystalCount:
           type: integer
-          description: Number of crystals grown on this snail
+        crystalProgress:
+          type: number
+          description: Fractional progress (0–1) toward the next crystal forming
         crystalReadyToHarvest:
           type: boolean
-          description: Whether crystals can be harvested
         gemsPerHarvest:
           type: integer
-          description: Estimated gems a harvest would yield right now
+        sellValue:
+          type: integer
+          description: Instant sell value in gems
         isAsleep:
           type: boolean
+        isListed:
+          type: boolean
+          description: True when snail is listed on the marketplace
+        listingPrice:
+          type: ["integer", "null"]
+          description: Asking price if listed on marketplace
         lastFedAt:
           type: ["string", "null"]
           format: date-time
@@ -481,7 +634,6 @@ components:
         breedCooldownUntil:
           type: ["string", "null"]
           format: date-time
-          description: Snail cannot breed until this timestamp passes
         parentAId:
           type: ["integer", "null"]
         parentBId:
@@ -506,6 +658,14 @@ components:
         foodId:
           type: integer
 
+    ListSnailInput:
+      type: object
+      required: [askingPrice]
+      properties:
+        askingPrice:
+          type: integer
+          description: Asking price in gems (must be > 0)
+
     HarvestResult:
       type: object
       required: [gemsEarned, crystalsHarvested, snail, newPlayerGems]
@@ -519,6 +679,68 @@ components:
         newPlayerGems:
           type: integer
 
+    SellResult:
+      type: object
+      required: [gemsEarned, newPlayerGems]
+      properties:
+        gemsEarned:
+          type: integer
+        newPlayerGems:
+          type: integer
+
+    BuyResult:
+      type: object
+      required: [snail, gemsPaid, newPlayerGems]
+      properties:
+        snail:
+          $ref: "#/components/schemas/Snail"
+        gemsPaid:
+          type: integer
+        newPlayerGems:
+          type: integer
+
+    MarketplaceListing:
+      type: object
+      required: [id, snailName, rockType, rarity, shellColor, bodyColor, crystalMineralType, crystalMineralColor, mineralRarity, mineralGemsMultiplier, askingPrice, sellerId, sellerName, isPlayerListing, listedAt]
+      properties:
+        id:
+          type: string
+          description: Unique listing ID (db id for player listings, generated for NPC)
+        snailId:
+          type: ["integer", "null"]
+          description: DB snail ID if player listing
+        snailName:
+          type: string
+        rockType:
+          type: string
+        rarity:
+          type: string
+          enum: [common, uncommon, rare, legendary]
+        shellColor:
+          type: string
+        bodyColor:
+          type: string
+        crystalMineralType:
+          type: string
+        crystalMineralColor:
+          type: string
+        mineralRarity:
+          type: string
+          enum: [common, uncommon, rare, legendary]
+        mineralGemsMultiplier:
+          type: number
+        askingPrice:
+          type: integer
+        sellerId:
+          type: integer
+        sellerName:
+          type: string
+        isPlayerListing:
+          type: boolean
+        listedAt:
+          type: string
+          format: date-time
+
     GachaInput:
       type: object
       required: [pullCount]
@@ -526,7 +748,6 @@ components:
         pullCount:
           type: integer
           enum: [1, 10]
-          description: 1 pull costs 100 gems, 10-pull costs 900 gems
 
     GachaResult:
       type: object
@@ -577,7 +798,6 @@ components:
           enum: [common, uncommon, rare, legendary]
         gachaProbability:
           type: number
-          description: Probability 0–1 of appearing in a gacha pull
         description:
           type: string
         compatibleMinerals:
@@ -597,13 +817,9 @@ components:
           type: string
         hungerRestore:
           type: integer
-          description: How much hunger it restores (0–50)
         calciumBonus:
           type: integer
-          description: Bonus calcium points
         happinessBonus:
           type: integer
-          description: Bonus happiness
         biologyNote:
           type: string
-          description: Why snails eat this in the wild

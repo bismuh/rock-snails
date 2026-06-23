@@ -19,6 +19,8 @@ export const snailsTable = pgTable("snails", {
   calcium: real("calcium").notNull().default(80),
   crystalCount: integer("crystal_count").notNull().default(0),
   isAsleep: boolean("is_asleep").notNull().default(false),
+  isListed: boolean("is_listed").notNull().default(false),
+  listingPrice: integer("listing_price"),
   lastFedAt: timestamp("last_fed_at"),
   lastMistedAt: timestamp("last_misted_at"),
   lastInteractedAt: timestamp("last_interacted_at"),

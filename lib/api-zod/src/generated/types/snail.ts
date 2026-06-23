@@ -5,49 +5,49 @@
  * Rock Snail Garden API
  * OpenAPI spec version: 0.1.0
  */
+import type { SnailMineralRarity } from './snailMineralRarity';
 import type { SnailRarity } from './snailRarity';
 
 export interface Snail {
   id: number;
   name: string;
-  /** The rock type of the snail's shell (e.g. Granite, Obsidian) */
   rockType: string;
   rarity: SnailRarity;
-  /** Hex color of the shell */
   shellColor: string;
-  /** Hex color of the snail body */
   bodyColor: string;
-  /** The mineral type growing on this snail's back */
   crystalMineralType: string;
-  /** Hex color of the mineral */
-  crystalMineralColor?: string;
-  /** 0–100 */
+  crystalMineralColor: string;
+  /** Separate rarity for the mineral grown — rarer = more gems per harvest */
+  mineralRarity: SnailMineralRarity;
+  /** Multiplier applied to gem earnings on harvest */
+  mineralGemsMultiplier: number;
   happiness: number;
-  /** 0–100, 100 means fully fed */
   hunger: number;
-  /** 0–100, 100 means fully hydrated */
   thirst: number;
-  /** 0–100, 100 means fully rested */
   energy: number;
-  /** 0–100, shell health. Low calcium slows crystal growth */
   calcium: number;
-  /** Number of crystals grown on this snail */
   crystalCount: number;
-  /** Whether crystals can be harvested */
+  /** Fractional progress (0–1) toward the next crystal forming */
+  crystalProgress: number;
   crystalReadyToHarvest: boolean;
-  /** Estimated gems a harvest would yield right now */
-  gemsPerHarvest?: number;
+  gemsPerHarvest: number;
+  /** Instant sell value in gems */
+  sellValue: number;
   isAsleep: boolean;
+  /** True when snail is listed on the marketplace */
+  isListed: boolean;
+  /**
+     * Asking price if listed on marketplace
+     * @nullable
+     */
+  listingPrice?: number | null;
   /** @nullable */
   lastFedAt: Date | null;
   /** @nullable */
   lastMistedAt: Date | null;
   /** @nullable */
   lastInteractedAt: Date | null;
-  /**
-     * Snail cannot breed until this timestamp passes
-     * @nullable
-     */
+  /** @nullable */
   breedCooldownUntil: Date | null;
   /** @nullable */
   parentAId: number | null;

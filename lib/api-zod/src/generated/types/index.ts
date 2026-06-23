@@ -8,6 +8,7 @@
 
 export * from './breedInput';
 export * from './breedResult';
+export * from './buyResult';
 export * from './errorResponse';
 export * from './feedInput';
 export * from './food';
@@ -16,11 +17,17 @@ export * from './gachaInputPullCount';
 export * from './gachaResult';
 export * from './harvestResult';
 export * from './healthStatus';
+export * from './listSnailInput';
+export * from './marketplaceListing';
+export * from './marketplaceListingMineralRarity';
+export * from './marketplaceListingRarity';
 export * from './player';
 export * from './playerSummary';
 export * from './renameSnailInput';
 export * from './rockType';
 export * from './rockTypeCategory';
 export * from './rockTypeRarity';
+export * from './sellResult';
 export * from './snail';
+export * from './snailMineralRarity';
 export * from './snailRarity';

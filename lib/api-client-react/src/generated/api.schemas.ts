@@ -45,47 +45,59 @@ export const SnailRarity = {
   legendary: 'legendary',
 } as const;
 
+/**
+ * Separate rarity for the mineral grown — rarer = more gems per harvest
+ */
+export type SnailMineralRarity = typeof SnailMineralRarity[keyof typeof SnailMineralRarity];
+
+
+export const SnailMineralRarity = {
+  common: 'common',
+  uncommon: 'uncommon',
+  rare: 'rare',
+  legendary: 'legendary',
+} as const;
+
 export interface Snail {
   id: number;
   name: string;
-  /** The rock type of the snail's shell (e.g. Granite, Obsidian) */
   rockType: string;
   rarity: SnailRarity;
-  /** Hex color of the shell */
   shellColor: string;
-  /** Hex color of the snail body */
   bodyColor: string;
-  /** The mineral type growing on this snail's back */
   crystalMineralType: string;
-  /** Hex color of the mineral */
-  crystalMineralColor?: string;
-  /** 0–100 */
+  crystalMineralColor: string;
+  /** Separate rarity for the mineral grown — rarer = more gems per harvest */
+  mineralRarity: SnailMineralRarity;
+  /** Multiplier applied to gem earnings on harvest */
+  mineralGemsMultiplier: number;
   happiness: number;
-  /** 0–100, 100 means fully fed */
   hunger: number;
-  /** 0–100, 100 means fully hydrated */
   thirst: number;
-  /** 0–100, 100 means fully rested */
   energy: number;
-  /** 0–100, shell health. Low calcium slows crystal growth */
   calcium: number;
-  /** Number of crystals grown on this snail */
   crystalCount: number;
-  /** Whether crystals can be harvested */
+  /** Fractional progress (0–1) toward the next crystal forming */
+  crystalProgress: number;
   crystalReadyToHarvest: boolean;
-  /** Estimated gems a harvest would yield right now */
-  gemsPerHarvest?: number;
+  gemsPerHarvest: number;
+  /** Instant sell value in gems */
+  sellValue: number;
   isAsleep: boolean;
+  /** True when snail is listed on the marketplace */
+  isListed: boolean;
+  /**
+     * Asking price if listed on marketplace
+     * @nullable
+     */
+  listingPrice?: number | null;
   /** @nullable */
   lastFedAt: string | null;
   /** @nullable */
   lastMistedAt: string | null;
   /** @nullable */
   lastInteractedAt: string | null;
-  /**
-     * Snail cannot breed until this timestamp passes
-     * @nullable
-     */
+  /** @nullable */
   breedCooldownUntil: string | null;
   /** @nullable */
   parentAId: number | null;
@@ -106,6 +118,11 @@ export interface FeedInput {
   foodId: number;
 }
 
+export interface ListSnailInput {
+  /** Asking price in gems (must be > 0) */
+  askingPrice: number;
+}
+
 export interface HarvestResult {
   gemsEarned: number;
   crystalsHarvested: number;
@@ -113,9 +130,61 @@ export interface HarvestResult {
   newPlayerGems: number;
 }
 
-/**
- * 1 pull costs 100 gems, 10-pull costs 900 gems
- */
+export interface SellResult {
+  gemsEarned: number;
+  newPlayerGems: number;
+}
+
+export interface BuyResult {
+  snail: Snail;
+  gemsPaid: number;
+  newPlayerGems: number;
+}
+
+export type MarketplaceListingRarity = typeof MarketplaceListingRarity[keyof typeof MarketplaceListingRarity];
+
+
+export const MarketplaceListingRarity = {
+  common: 'common',
+  uncommon: 'uncommon',
+  rare: 'rare',
+  legendary: 'legendary',
+} as const;
+
+export type MarketplaceListingMineralRarity = typeof MarketplaceListingMineralRarity[keyof typeof MarketplaceListingMineralRarity];
+
+
+export const MarketplaceListingMineralRarity = {
+  common: 'common',
+  uncommon: 'uncommon',
+  rare: 'rare',
+  legendary: 'legendary',
+} as const;
+
+export interface MarketplaceListing {
+  /** Unique listing ID (db id for player listings, generated for NPC) */
+  id: string;
+  /**
+     * DB snail ID if player listing
+     * @nullable
+     */
+  snailId?: number | null;
+  snailName: string;
+  rockType: string;
+  rarity: MarketplaceListingRarity;
+  shellColor: string;
+  bodyColor: string;
+  crystalMineralType: string;
+  crystalMineralColor: string;
+  mineralRarity: MarketplaceListingMineralRarity;
+  mineralGemsMultiplier: number;
+  askingPrice: number;
+  sellerId: number;
+  sellerName: string;
+  isPlayerListing: boolean;
+  listedAt: string;
+}
+
 export type GachaInputPullCount = typeof GachaInputPullCount[keyof typeof GachaInputPullCount];
 
 
@@ -125,7 +194,6 @@ export const GachaInputPullCount = {
 } as const;
 
 export interface GachaInput {
-  /** 1 pull costs 100 gems, 10-pull costs 900 gems */
   pullCount: GachaInputPullCount;
 }
 
@@ -170,7 +238,6 @@ export interface RockType {
   name: string;
   category: RockTypeCategory;
   rarity: RockTypeRarity;
-  /** Probability 0–1 of appearing in a gacha pull */
   gachaProbability: number;
   description: string;
   compatibleMinerals: string[];
@@ -180,13 +247,9 @@ export interface Food {
   id: number;
   name: string;
   description: string;
-  /** How much hunger it restores (0–50) */
   hungerRestore: number;
-  /** Bonus calcium points */
   calciumBonus: number;
-  /** Bonus happiness */
   happinessBonus: number;
-  /** Why snails eat this in the wild */
   biologyNote: string;
 }
 

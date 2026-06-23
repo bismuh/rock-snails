@@ -10,12 +10,8 @@ export interface Food {
   id: number;
   name: string;
   description: string;
-  /** How much hunger it restores (0–50) */
   hungerRestore: number;
-  /** Bonus calcium points */
   calciumBonus: number;
-  /** Bonus happiness */
   happinessBonus: number;
-  /** Why snails eat this in the wild */
   biologyNote: string;
 }

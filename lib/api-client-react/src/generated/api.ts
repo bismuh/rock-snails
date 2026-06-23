@@ -22,6 +22,7 @@ import type {
 import type {
   BreedInput,
   BreedResult,
+  BuyResult,
   ErrorResponse,
   FeedInput,
   Food,
@@ -29,10 +30,13 @@ import type {
   GachaResult,
   HarvestResult,
   HealthStatus,
+  ListSnailInput,
+  MarketplaceListing,
   Player,
   PlayerSummary,
   RenameSnailInput,
   RockType,
+  SellResult,
   Snail
 } from './api.schemas';
 
@@ -288,7 +292,7 @@ export const getGetSnailsUrl = () => {
 }
 
 /**
- * @summary List all player's snails
+ * @summary List all player's snails (excludes listed-on-marketplace snails)
  */
 export const getSnails = async ( options?: RequestInit): Promise<Snail[]> => {
 
@@ -335,7 +339,7 @@ export type GetSnailsQueryError = ErrorType<unknown>
 
 
 /**
- * @summary List all player's snails
+ * @summary List all player's snails (excludes listed-on-marketplace snails)
  */
 
 export function useGetSnails<TData = Awaited<ReturnType<typeof getSnails>>, TError = ErrorType<unknown>>(
@@ -787,6 +791,218 @@ export const useHarvestSnail = <TError = ErrorType<ErrorResponse>,
       return useMutation(getHarvestSnailMutationOptions(options));
     }
 
+export const getSellSnailUrl = (id: number,) => {
+
+
+
+
+  return `/api/snails/${id}/sell`
+}
+
+/**
+ * @summary Instantly sell a snail for gems
+ */
+export const sellSnail = async (id: number, options?: RequestInit): Promise<SellResult> => {
+
+  return customFetch<SellResult>(getSellSnailUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getSellSnailMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sellSnail>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sellSnail>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['sellSnail'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sellSnail>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  sellSnail(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SellSnailMutationResult = NonNullable<Awaited<ReturnType<typeof sellSnail>>>
+
+    export type SellSnailMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Instantly sell a snail for gems
+ */
+export const useSellSnail = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sellSnail>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sellSnail>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getSellSnailMutationOptions(options));
+    }
+
+export const getListSnailOnMarketUrl = (id: number,) => {
+
+
+
+
+  return `/api/snails/${id}/list`
+}
+
+/**
+ * @summary List a snail on the marketplace for a asking price
+ */
+export const listSnailOnMarket = async (id: number,
+    listSnailInput: ListSnailInput, options?: RequestInit): Promise<Snail> => {
+
+  return customFetch<Snail>(getListSnailOnMarketUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      listSnailInput,)
+  }
+);}
+
+
+
+
+export const getListSnailOnMarketMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof listSnailOnMarket>>, TError,{id: number;data: BodyType<ListSnailInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof listSnailOnMarket>>, TError,{id: number;data: BodyType<ListSnailInput>}, TContext> => {
+
+const mutationKey = ['listSnailOnMarket'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof listSnailOnMarket>>, {id: number;data: BodyType<ListSnailInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  listSnailOnMarket(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ListSnailOnMarketMutationResult = NonNullable<Awaited<ReturnType<typeof listSnailOnMarket>>>
+    export type ListSnailOnMarketMutationBody = BodyType<ListSnailInput>
+    export type ListSnailOnMarketMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary List a snail on the marketplace for a asking price
+ */
+export const useListSnailOnMarket = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof listSnailOnMarket>>, TError,{id: number;data: BodyType<ListSnailInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof listSnailOnMarket>>,
+        TError,
+        {id: number;data: BodyType<ListSnailInput>},
+        TContext
+      > => {
+      return useMutation(getListSnailOnMarketMutationOptions(options));
+    }
+
+export const getDelistSnailFromMarketUrl = (id: number,) => {
+
+
+
+
+  return `/api/snails/${id}/delist`
+}
+
+/**
+ * @summary Remove a snail from the marketplace (bring back to garden)
+ */
+export const delistSnailFromMarket = async (id: number, options?: RequestInit): Promise<Snail> => {
+
+  return customFetch<Snail>(getDelistSnailFromMarketUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getDelistSnailFromMarketMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delistSnailFromMarket>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof delistSnailFromMarket>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['delistSnailFromMarket'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof delistSnailFromMarket>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  delistSnailFromMarket(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DelistSnailFromMarketMutationResult = NonNullable<Awaited<ReturnType<typeof delistSnailFromMarket>>>
+
+    export type DelistSnailFromMarketMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Remove a snail from the marketplace (bring back to garden)
+ */
+export const useDelistSnailFromMarket = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delistSnailFromMarket>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof delistSnailFromMarket>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDelistSnailFromMarketMutationOptions(options));
+    }
+
 export const getGachaPullUrl = () => {
 
 
@@ -1082,4 +1298,151 @@ export function useGetFoods<TData = Awaited<ReturnType<typeof getFoods>>, TError
 
 
 
+
+export const getGetMarketplaceUrl = () => {
+
+
+
+
+  return `/api/marketplace`
+}
+
+/**
+ * @summary List all available snails on the marketplace (player listings + NPC offers)
+ */
+export const getMarketplace = async ( options?: RequestInit): Promise<MarketplaceListing[]> => {
+
+  return customFetch<MarketplaceListing[]>(getGetMarketplaceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarketplaceQueryKey = () => {
+    return [
+    `/api/marketplace`
+    ] as const;
+    }
+
+
+export const getGetMarketplaceQueryOptions = <TData = Awaited<ReturnType<typeof getMarketplace>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketplace>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarketplaceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketplace>>> = ({ signal }) => getMarketplace({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarketplace>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMarketplaceQueryResult = NonNullable<Awaited<ReturnType<typeof getMarketplace>>>
+export type GetMarketplaceQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all available snails on the marketplace (player listings + NPC offers)
+ */
+
+export function useGetMarketplace<TData = Awaited<ReturnType<typeof getMarketplace>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketplace>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMarketplaceQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getBuyMarketplaceListingUrl = (id: string,) => {
+
+
+
+
+  return `/api/marketplace/${id}/buy`
+}
+
+/**
+ * @summary Buy a snail listing from the marketplace
+ */
+export const buyMarketplaceListing = async (id: string, options?: RequestInit): Promise<BuyResult> => {
+
+  return customFetch<BuyResult>(getBuyMarketplaceListingUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getBuyMarketplaceListingMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof buyMarketplaceListing>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof buyMarketplaceListing>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['buyMarketplaceListing'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof buyMarketplaceListing>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  buyMarketplaceListing(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuyMarketplaceListingMutationResult = NonNullable<Awaited<ReturnType<typeof buyMarketplaceListing>>>
+
+    export type BuyMarketplaceListingMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Buy a snail listing from the marketplace
+ */
+export const useBuyMarketplaceListing = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof buyMarketplaceListing>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof buyMarketplaceListing>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getBuyMarketplaceListingMutationOptions(options));
+    }
 

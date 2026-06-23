@@ -8,6 +8,5 @@
 import type { GachaInputPullCount } from './gachaInputPullCount';
 
 export interface GachaInput {
-  /** 1 pull costs 100 gems, 10-pull costs 900 gems */
   pullCount: GachaInputPullCount;
 }

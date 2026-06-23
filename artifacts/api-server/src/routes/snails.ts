@@ -1,21 +1,22 @@
 import { Router } from "express";
 import { db, playersTable, snailsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { getOrCreatePlayer } from "./player";
 import {
   decayNeeds, computeHappiness, computeCrystals, computeGemsPerHarvest,
-  MINERALS, FOODS,
+  computeSellValue, MINERALS, FOODS,
 } from "../lib/gameData";
 
 const router = Router();
 
-function enrichSnail(snail: typeof snailsTable.$inferSelect) {
+export function enrichSnail(snail: typeof snailsTable.$inferSelect) {
   const { hunger, thirst, energy } = decayNeeds(snail);
   const calcium = snail.calcium;
   const happiness = computeHappiness(hunger, thirst, energy, calcium);
-  const { crystalCount, crystalReadyToHarvest } = computeCrystals(happiness, snail.createdAt, snail.lastFedAt);
+  const { crystalCount, crystalProgress, crystalReadyToHarvest } = computeCrystals(happiness, snail.createdAt, snail.lastFedAt);
   const mineral = MINERALS.find(m => m.name === snail.crystalMineralType) ?? MINERALS[0];
   const gemsPerHarvest = crystalReadyToHarvest ? computeGemsPerHarvest(crystalCount, mineral, happiness) : 0;
+  const sellValue = computeSellValue(snail.rarity, mineral.rarity);
 
   return {
     id: snail.id,
@@ -26,15 +27,21 @@ function enrichSnail(snail: typeof snailsTable.$inferSelect) {
     bodyColor: snail.bodyColor,
     crystalMineralType: snail.crystalMineralType,
     crystalMineralColor: mineral.color,
+    mineralRarity: mineral.rarity,
+    mineralGemsMultiplier: mineral.gemsMultiplier,
     happiness,
     hunger: Math.round(hunger * 10) / 10,
     thirst: Math.round(thirst * 10) / 10,
     energy: Math.round(energy * 10) / 10,
     calcium: Math.round(calcium * 10) / 10,
     crystalCount,
+    crystalProgress,
     crystalReadyToHarvest,
     gemsPerHarvest,
+    sellValue,
     isAsleep: snail.isAsleep,
+    isListed: snail.isListed,
+    listingPrice: snail.listingPrice ?? null,
     lastFedAt: snail.lastFedAt?.toISOString() ?? null,
     lastMistedAt: snail.lastMistedAt?.toISOString() ?? null,
     lastInteractedAt: snail.lastInteractedAt?.toISOString() ?? null,
@@ -45,8 +52,10 @@ function enrichSnail(snail: typeof snailsTable.$inferSelect) {
   };
 }
 
+// GET /snails — only return non-listed snails (garden view)
 router.get("/snails", async (req, res) => {
-  const snails = await db.select().from(snailsTable).where(eq(snailsTable.playerId, 1));
+  const snails = await db.select().from(snailsTable)
+    .where(and(eq(snailsTable.playerId, 1), eq(snailsTable.isListed, false)));
   return res.json(snails.map(enrichSnail));
 });
 
@@ -77,89 +86,106 @@ router.post("/snails/:id/feed", async (req, res) => {
   const { foodId } = req.body ?? {};
   const food = FOODS.find(f => f.id === foodId);
   if (!food) return res.status(400).json({ error: "Food not found" });
-
   const [snail] = await db.select().from(snailsTable).where(eq(snailsTable.id, id));
   if (!snail) return res.status(404).json({ error: "Snail not found" });
-
   const { hunger } = decayNeeds(snail);
   if (hunger > 85) return res.status(400).json({ error: "Snail is not hungry yet" });
-
   const newHunger = Math.min(100, hunger + food.hungerRestore);
   const newCalcium = Math.min(100, snail.calcium + food.calciumBonus);
   const [updated] = await db.update(snailsTable)
     .set({ hunger: newHunger, calcium: newCalcium, lastFedAt: new Date() })
-    .where(eq(snailsTable.id, id))
-    .returning();
+    .where(eq(snailsTable.id, id)).returning();
   return res.json(enrichSnail(updated));
 });
 
 router.post("/snails/:id/mist", async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
-
   const [snail] = await db.select().from(snailsTable).where(eq(snailsTable.id, id));
   if (!snail) return res.status(404).json({ error: "Snail not found" });
-
   const [updated] = await db.update(snailsTable)
     .set({ thirst: 100, lastMistedAt: new Date() })
-    .where(eq(snailsTable.id, id))
-    .returning();
+    .where(eq(snailsTable.id, id)).returning();
   return res.json(enrichSnail(updated));
 });
 
 router.post("/snails/:id/interact", async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
-
   const [snail] = await db.select().from(snailsTable).where(eq(snailsTable.id, id));
   if (!snail) return res.status(404).json({ error: "Snail not found" });
-
   const { energy } = decayNeeds(snail);
   if (energy < 10) return res.status(400).json({ error: "Snail is too tired to interact with right now" });
   if (snail.isAsleep) return res.status(400).json({ error: "Snail is asleep — let it rest" });
-
-  const newEnergy = Math.max(0, energy - 10);
   const [updated] = await db.update(snailsTable)
-    .set({ energy: newEnergy, lastInteractedAt: new Date() })
-    .where(eq(snailsTable.id, id))
-    .returning();
+    .set({ energy: Math.max(0, energy - 10), lastInteractedAt: new Date() })
+    .where(eq(snailsTable.id, id)).returning();
   return res.json(enrichSnail(updated));
 });
 
 router.post("/snails/:id/harvest", async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
-
   const [snail] = await db.select().from(snailsTable).where(eq(snailsTable.id, id));
   if (!snail) return res.status(404).json({ error: "Snail not found" });
-
   const { hunger, thirst, energy } = decayNeeds(snail);
   const happiness = computeHappiness(hunger, thirst, energy, snail.calcium);
   const { crystalCount, crystalReadyToHarvest } = computeCrystals(happiness, snail.createdAt, snail.lastFedAt);
-
   if (!crystalReadyToHarvest) {
     return res.status(400).json({ error: "No crystals ready to harvest yet — keep your snail happy!" });
   }
-
   const mineral = MINERALS.find(m => m.name === snail.crystalMineralType) ?? MINERALS[0];
   const gemsEarned = computeGemsPerHarvest(crystalCount, mineral, happiness);
-
   const player = await getOrCreatePlayer();
   const newGems = player.gems + gemsEarned;
-
   await db.update(playersTable).set({ gems: newGems, totalHarvested: player.totalHarvested + gemsEarned }).where(eq(playersTable.id, 1));
-  const [updated] = await db.update(snailsTable)
-    .set({ lastFedAt: new Date() })
-    .where(eq(snailsTable.id, id))
-    .returning();
-
-  return res.json({
-    gemsEarned,
-    crystalsHarvested: crystalCount,
-    snail: enrichSnail(updated),
-    newPlayerGems: newGems,
-  });
+  const [updated] = await db.update(snailsTable).set({ lastFedAt: new Date() }).where(eq(snailsTable.id, id)).returning();
+  return res.json({ gemsEarned, crystalsHarvested: crystalCount, snail: enrichSnail(updated), newPlayerGems: newGems });
 });
 
-export { enrichSnail };
+// POST /snails/:id/sell — instant sell
+router.post("/snails/:id/sell", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+  const [snail] = await db.select().from(snailsTable).where(eq(snailsTable.id, id));
+  if (!snail) return res.status(404).json({ error: "Snail not found" });
+  if (snail.isListed) return res.status(400).json({ error: "Delist the snail from the marketplace before selling" });
+  const mineral = MINERALS.find(m => m.name === snail.crystalMineralType) ?? MINERALS[0];
+  const gemsEarned = computeSellValue(snail.rarity, mineral.rarity);
+  const player = await getOrCreatePlayer();
+  const newGems = player.gems + gemsEarned;
+  await db.update(playersTable).set({ gems: newGems }).where(eq(playersTable.id, 1));
+  await db.delete(snailsTable).where(eq(snailsTable.id, id));
+  return res.json({ gemsEarned, newPlayerGems: newGems });
+});
+
+// POST /snails/:id/list — list on marketplace
+router.post("/snails/:id/list", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+  const { askingPrice } = req.body ?? {};
+  if (!askingPrice || typeof askingPrice !== "number" || askingPrice < 1) {
+    return res.status(400).json({ error: "askingPrice must be a positive integer" });
+  }
+  const [snail] = await db.select().from(snailsTable).where(eq(snailsTable.id, id));
+  if (!snail) return res.status(404).json({ error: "Snail not found" });
+  if (snail.isListed) return res.status(400).json({ error: "Already listed" });
+  const [updated] = await db.update(snailsTable)
+    .set({ isListed: true, listingPrice: Math.round(askingPrice) })
+    .where(eq(snailsTable.id, id)).returning();
+  return res.json(enrichSnail(updated));
+});
+
+// POST /snails/:id/delist — remove from marketplace
+router.post("/snails/:id/delist", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+  const [snail] = await db.select().from(snailsTable).where(eq(snailsTable.id, id));
+  if (!snail) return res.status(404).json({ error: "Snail not found" });
+  const [updated] = await db.update(snailsTable)
+    .set({ isListed: false, listingPrice: null })
+    .where(eq(snailsTable.id, id)).returning();
+  return res.json(enrichSnail(updated));
+});
+
 export default router;

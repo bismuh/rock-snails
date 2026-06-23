@@ -5,6 +5,7 @@ import snailsRouter from "./snails";
 import gachaRouter from "./gacha";
 import breedRouter from "./breed";
 import catalogRouter from "./catalog";
+import marketplaceRouter from "./marketplace";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(snailsRouter);
 router.use(gachaRouter);
 router.use(breedRouter);
 router.use(catalogRouter);
+router.use(marketplaceRouter);
 
 export default router;

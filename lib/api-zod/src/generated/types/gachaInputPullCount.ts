@@ -6,9 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-/**
- * 1 pull costs 100 gems, 10-pull costs 900 gems
- */
 export type GachaInputPullCount = typeof GachaInputPullCount[keyof typeof GachaInputPullCount];
 
 

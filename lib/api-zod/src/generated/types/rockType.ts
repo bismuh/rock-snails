@@ -13,7 +13,6 @@ export interface RockType {
   name: string;
   category: RockTypeCategory;
   rarity: RockTypeRarity;
-  /** Probability 0–1 of appearing in a gacha pull */
   gachaProbability: number;
   description: string;
   compatibleMinerals: string[];
