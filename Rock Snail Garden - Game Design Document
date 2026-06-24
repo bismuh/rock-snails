@@ -1,0 +1,166 @@
+# Rock Snail Garden - Game Design Document
+
+## 1. Core Overview
+**Genre:** Virtual Pet / Resource Management / Collectathon (Gacha)
+
+**Core Concept:** 
+Players care for virtual snails that possess geological rock-type shells. Over time, these snails grow valuable mineral crystals on their shells. Players harvest these crystals for gems, which are then used to discover new snails via a gacha system and breed existing snails to discover rare combinations.
+
+**Player Objectives:**
+- Care for a collection of snails by managing their needs (Hunger, Thirst, Energy, Calcium).
+- Maximize "Happiness" to accelerate crystal growth and increase gem yields.
+- Earn "Gems" (the primary currency) through harvesting and trading.
+- Collect all 23 geological rock types.
+- Breed snails to discover rare or legendary offspring.
+
+---
+
+## 2. Gameplay Systems and Mechanics
+*Source references: `artifacts/api-server/src/lib/gameData.ts`, `replit.md`*
+
+### Needs and Happiness System
+Each snail has four primary needs that decay in real-time. The game calculates decay dynamically upon request rather than using a background tick loop.
+- **Hunger:** Drains from 80 to 0 in approximately 25 real-time minutes.
+- **Thirst:** Drains from 80 to 0 in approximately 20 minutes.
+- **Energy:** Drains from 80 to 0 in approximately 20 minutes. If a snail is asleep, energy recovers to 100 over 15 minutes.
+- **Calcium:** Maintained primarily through specific foods.
+- **Happiness:** A weighted average calculated as: `(Hunger * 0.3) + (Thirst * 0.25) + (Energy * 0.25) + (Calcium * 0.2)`.
+
+### Crystal Growth System
+Crystals grow dynamically based on the time elapsed since the last harvest. 
+- Growth rate is dependent on Snail Happiness and the specific Mineral's `growthRate`. 
+- Base growth is approximately 1 crystal every 20 minutes (at 100% happiness for common minerals). Legendary minerals take significantly longer (~4 hours per crystal).
+- A snail can hold a maximum of 10 crystals.
+- Crystals are ready to harvest once the count reaches 3 or more.
+
+### Gacha System (Discovery)
+Players spend Gems to "pull" new snails.
+- **Cost:** 100 Gems for 1 pull, 900 Gems for 10 pulls.
+- **Probabilities:** Weighted based on real-world geological rarity. For example, common rocks share a 60% probability split, while legendary rocks like Kimberlite (1%) or Komatiite (0.5%) are exceedingly rare.
+
+### Breeding System
+Players can pair two snails in the Nursery to produce offspring.
+- **Cost:** 50 Gems.
+- **Cooldown:** 6 hours per breeding action.
+- **Genetics:** Offspring inherit the rock type of one parent and a blend of their colors. 
+- **Mutation:** If both parents are "Rare" or "Legendary", there is a 15% chance to produce a Legendary offspring.
+
+### Economy & Marketplace
+- **Currency:** Gems. Earned via harvesting crystals or selling snails.
+- **Trading:** Players can instantly sell snails for base gem values (computed via rock/mineral rarity) or list them on the Marketplace for custom asking prices.
+
+---
+
+## 3. Player Controls and Abilities
+*Source references: `lib/api-spec/openapi.yaml`, frontend components*
+
+**Input Method:** Point-and-click / Touch UI interactions.
+
+**Player Abilities (Actions):**
+- **Feed:** Select from a catalog of 10 foods to restore Hunger, Calcium, and Happiness.
+- **Mist:** Restore Thirst/humidity by spraying the snail.
+- **Interact:** Gently pet the snail to boost Energy and Happiness (can fail if the snail is overstimulated).
+- **Harvest:** Collect grown crystals to earn Gems.
+- **Rename:** Customize a snail's name.
+- **Sleep Toggle:** (Inferred) Put a snail to sleep to regenerate energy.
+- **Sell / List / Delist:** Manage snails on the marketplace.
+- **Breed:** Select two snails to create a new one.
+- **Pull:** Use the Gacha portal to acquire new snails.
+
+---
+
+## 4. Game Entities and Items
+*Source references: `artifacts/api-server/src/lib/gameData.ts`, `lib/db/src/schema/snails.ts`, `lib/db/src/schema/players.ts`*
+
+### The Player
+Maintains state including `gems`, `totalHarvested`, `totalSnails`, `foodInventory`, and `mistSupplies`.
+
+### Snails
+The core interactive entities.
+- **Properties:** ID, Name, Rock Type, Rarity, Shell Color, Body Color, Happiness, Needs (Hunger, Thirst, Energy, Calcium), Crystal state (Count, Progress), Sleep state.
+- **Visuals:** Defined by rock type and a body color chosen from a palette of 10 earthy hex codes.
+
+### Rock Types (23 Total)
+Categorized into Igneous, Sedimentary, and Metamorphic. Ranging from Common (e.g., Granite, Sandstone) to Legendary (e.g., Kimberlite, Jadeitite). Each dictates the shell appearance and compatible minerals.
+
+### Minerals (24 Total)
+Determines the type of crystal grown on the shell.
+- **Common:** Quartz, Calcite (Fast growth, 1x gem multiplier)
+- **Legendary:** Diamond, Ruby (Very slow growth, up to 20x gem multiplier)
+
+### Foods (10 Types)
+Biologically accurate snail foods with varying nutritional values.
+- *Examples:* Algae (restores hunger), Cucumber Slice (high happiness boost), Cuttlebone (massive calcium boost).
+
+### NPCs
+10 named Traders (e.g., Petra Stonemoss, Felix Quarry) who populate the marketplace with snail listings.
+
+---
+
+## 5. Progression, Scoring, and Game States
+
+**Progression System:**
+- Expanding the Snail collection (filling out the "Field Guide").
+- Upgrading gem production by breeding/acquiring rarer snails with higher `gemsMultiplier` minerals.
+
+**Scoring System:**
+- No strict competitive score, but the game tracks `totalHarvested` (all-time gems earned) and `totalSnails`.
+
+**Win/Loss Conditions:**
+- Infinite, open-ended gameplay. There is no explicit "Game Over". If needs drop to 0, happiness drops, and crystal growth halts, but snails do not die.
+
+---
+
+## 6. World Structure and Scenes
+*Source references: `artifacts/rock-snail-garden/src/pages/`*
+
+The game is structured as a series of UI "pages" or "scenes":
+- **Garden (`garden.tsx`):** The primary view. Shows owned snails, their needs, and action menus.
+- **Gacha (`gacha.tsx`):** The portal for spending gems to acquire new snails.
+- **Nursery / Breed (`breed.tsx`):** UI for selecting two parent snails and initiating the breeding process.
+- **Field Guide / Catalog (`catalog.tsx`):** An encyclopedia detailing the 23 rock types, their real-world geological descriptions, and the 10 foods with biological notes.
+- **Marketplace (`marketplace.tsx`):** The trading hub where player and NPC listings are displayed.
+
+---
+
+## 7. UI Systems and Feedback
+- **HUD:** Displays current Gem balance.
+- **Snail Status:** Progress bars for Hunger, Thirst, Energy, and Calcium.
+- **Crystal Progress:** A visual progress bar showing growth towards the next harvestable crystal.
+- **Action Menus:** Contextual menus for feeding (showing food descriptions and stats) and interacting.
+
+---
+
+## 8. Technical Architecture (Gameplay Impact)
+*Source references: `replit.md`, `artifacts/api-server/src/lib/gameData.ts`*
+
+- **On-the-fly Time Computation:** The game does not use background ticking jobs (cron). Instead, needs decay and crystal growth are calculated dynamically upon API request using the time delta between `Date.now()` and timestamps like `lastHarvestedAt` or `lastFedAt`. This ensures progression continues seamlessly while the player is offline.
+- **Single-Player Mock:** The architecture currently assumes a single-player environment (`playerId = 1` always), meaning the Marketplace is primarily populated by NPCs rather than actual multiplayer trading, despite the database supporting it.
+
+---
+
+## 9. Incomplete, Placeholder, and Experimental Features
+*Source references: `temporary prompt`*
+
+1. **Supply Economy (Experimental):** Currently, it appears players have infinite amounts of food and misting supplies in the UI, but the database schema (`players.ts`) supports `foodInventory` and `mistSupplies`. There is an active design consideration to force players to buy supplies with gems.
+2. **Time Manipulation (Placeholder):** There is a request to add a feature to "speed up time" to bypass the real-time waiting mechanics (e.g., 6h breed cooldown, slow legendary crystal growth).
+3. **Field Guide Enhancements:** The Field Guide lacks visual color indicators (dots) for different shell/mineral colors, which players want for hunting specific color variations.
+4. **Known Bug:** When snail needs are fulfilled, the crystal growing progress bar visual sometimes erroneously resets to zero.
+
+---
+
+## 10. Open Questions and Unknowns
+*Clarifications required from the developer:*
+
+1. **Supply Economy:** Should we implement the `foodInventory` and `mistSupplies` depletion immediately? If so, what should the gem costs be for the 10 different food items?
+2. **Time Skip Feature:** If a "speed up time" feature is added, should it cost Gems, or be an external debug tool, or an in-game consumable item?
+3. **Multiplayer vs Singleplayer:** Is the Marketplace strictly intended to remain NPC-driven, or should we plan for real multiplayer trading using the existing `sellerId` architecture?
+
+---
+
+## 11. Recommended Next Documentation Pass
+*Areas to investigate in future documentation updates:*
+
+1. **Frontend Component Hierarchy:** Map out the exact React component tree in `artifacts/rock-snail-garden/src/` to understand state management and fix the progress bar bug.
+2. **Database Migration Strategy:** Document the Drizzle ORM migration workflow for when new tables (like a store for purchasing supplies) are added.
+3. **Mathematical Balancing:** Create a spreadsheet documenting the exact time-to-harvest vs gem-yield curves for all 24 minerals to ensure legendary rocks are properly balanced against common rocks.
