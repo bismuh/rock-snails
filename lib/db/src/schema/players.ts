@@ -1,12 +1,13 @@
-import { pgTable, serial, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, integer, text, jsonb, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const playersTable = pgTable("players", {
   id: serial("id").primaryKey(),
+  playerKey: text("player_key").unique(),
   gems: integer("gems").notNull().default(500),
   totalHarvested: integer("total_harvested").notNull().default(0),
-  foodSupplies: integer("food_supplies").notNull().default(20),
+  foodInventory: jsonb("food_inventory").$type<Record<string, number>>(),
   mistSupplies: integer("mist_supplies").notNull().default(20),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
