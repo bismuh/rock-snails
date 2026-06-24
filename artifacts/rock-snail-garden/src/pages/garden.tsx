@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  useGetSnails, useGetPlayerSummary, useGetFoods,
+  useGetSnails, useGetPlayerSummary, useGetPlayer, useGetFoods,
   useFeedSnail, useMistSnail, useInteractSnail, useHarvestSnail, useRenameSnail, useSellSnail,
   getGetSnailsQueryKey, getGetPlayerQueryKey, getGetPlayerSummaryQueryKey,
 } from "@workspace/api-client-react";
-import { Droplets, Gem, Sparkles, Edit2, Check, X, Leaf, Heart, TrendingUp, AlertCircle } from "lucide-react";
+import { Droplets, Gem, Sparkles, Edit2, Check, X, Leaf, Heart, TrendingUp, AlertCircle, ShoppingBag, Plus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface Snail {
@@ -378,12 +378,15 @@ function SellConfirm({ snail, onConfirm, onCancel }: { snail: Snail; onConfirm: 
 
 // ── Care Panel ─────────────────────────────────────────────────────────────
 
-function CarePanel({ snail, onSold }: { snail: Snail; onSold: () => void }) {
+function CarePanel({ snail, foodSupplies, mistSupplies, onSold }: {
+  snail: Snail; foodSupplies: number; mistSupplies: number; onSold: () => void;
+}) {
   const [showFood, setShowFood] = useState(false);
   const [editing, setEditing] = useState(false);
   const [nameInput, setNameInput] = useState(snail.name);
   const [harvestFlash, setHarvestFlash] = useState(false);
   const [showSellConfirm, setShowSellConfirm] = useState(false);
+  const [buyingSupply, setBuyingSupply] = useState(false);
   const queryClient = useQueryClient();
 
   const mistMutation = useMistSnail();
@@ -400,6 +403,20 @@ function CarePanel({ snail, onSold }: { snail: Snail; onSold: () => void }) {
 
   function handleSell() {
     sellMutation.mutate({ id: snail.id }, { onSuccess: () => { invalidate(); setShowSellConfirm(false); onSold(); } });
+  }
+
+  async function buySupplies(type: "food" | "mist", amount: 5 | 10) {
+    setBuyingSupply(true);
+    try {
+      await fetch("/api/player/buy-supplies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type, amount }),
+      });
+      invalidate();
+    } finally {
+      setBuyingSupply(false);
+    }
   }
 
   const rc = RARITY_COLORS[snail.rarity] ?? "#9ca3af";
@@ -482,19 +499,52 @@ function CarePanel({ snail, onSold }: { snail: Snail; onSold: () => void }) {
           <NeedBar value={snail.calcium} color="#f0abfc" label="Calcium" />
         </div>
 
+        {/* Supplies row */}
+        <div className="mb-3 flex items-center gap-3 rounded-xl border border-white/6 bg-white/2 px-3 py-2">
+          <ShoppingBag className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          <div className="flex flex-1 items-center gap-4 text-xs">
+            <div className="flex items-center gap-1.5">
+              <Leaf className="h-3 w-3 text-emerald-400" />
+              <span className={foodSupplies < 3 ? "text-amber-400 font-semibold" : "text-muted-foreground"}>
+                Food: {foodSupplies}
+              </span>
+              <button onClick={() => buySupplies("food", 5)} disabled={buyingSupply}
+                className="ml-0.5 flex items-center gap-0.5 rounded-md border border-white/8 bg-white/4 px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors disabled:opacity-40"
+                title="Buy 5 food for 15 gems">
+                <Plus className="h-2.5 w-2.5" />5 · 15💎
+              </button>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Droplets className="h-3 w-3 text-blue-400" />
+              <span className={mistSupplies < 3 ? "text-amber-400 font-semibold" : "text-muted-foreground"}>
+                Mist: {mistSupplies}
+              </span>
+              <button onClick={() => buySupplies("mist", 5)} disabled={buyingSupply}
+                className="ml-0.5 flex items-center gap-0.5 rounded-md border border-white/8 bg-white/4 px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors disabled:opacity-40"
+                title="Buy 5 mist for 10 gems">
+                <Plus className="h-2.5 w-2.5" />5 · 10💎
+              </button>
+            </div>
+          </div>
+        </div>
+
         {/* Actions */}
         <div className="relative grid grid-cols-2 gap-2 sm:grid-cols-5">
           <div className="relative">
-            <button onClick={() => setShowFood(f => !f)}
-              className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm font-medium text-foreground hover:bg-white/10 transition-colors">
-              <Leaf className="h-4 w-4" style={{ color: "#34d399" }} /> Feed
+            <button onClick={() => setShowFood(f => !f)} disabled={foodSupplies <= 0}
+              className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm font-medium text-foreground hover:bg-white/10 transition-colors disabled:opacity-35"
+              title={foodSupplies <= 0 ? "Out of food! Buy more above." : undefined}>
+              <Leaf className="h-4 w-4" style={{ color: "#34d399" }} />
+              Feed{foodSupplies <= 0 ? " (empty)" : ""}
             </button>
             <AnimatePresence>{showFood && <FoodPicker snailId={snail.id} onClose={() => setShowFood(false)} />}</AnimatePresence>
           </div>
           <button onClick={() => mistMutation.mutate({ id: snail.id }, { onSuccess: invalidate })}
-            disabled={mistMutation.isPending}
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm font-medium text-foreground hover:bg-white/10 transition-colors disabled:opacity-50">
-            <Droplets className="h-4 w-4 text-blue-400" /> Mist
+            disabled={mistMutation.isPending || mistSupplies <= 0}
+            className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm font-medium text-foreground hover:bg-white/10 transition-colors disabled:opacity-35"
+            title={mistSupplies <= 0 ? "Out of mist! Buy more above." : undefined}>
+            <Droplets className="h-4 w-4 text-blue-400" />
+            Mist{mistSupplies <= 0 ? " (empty)" : ""}
           </button>
           <button onClick={() => interactMutation.mutate({ id: snail.id }, { onSuccess: invalidate })}
             disabled={interactMutation.isPending || snail.energy < 10 || snail.isAsleep}
@@ -543,6 +593,10 @@ function CarePanel({ snail, onSold }: { snail: Snail; onSold: () => void }) {
 export default function GardenPage() {
   const { data: snails, isLoading } = useGetSnails();
   const { data: summary } = useGetPlayerSummary();
+  const { data: playerRaw } = useGetPlayer();
+  const player = playerRaw as typeof playerRaw & { foodSupplies?: number; mistSupplies?: number };
+  const foodSupplies = player?.foodSupplies ?? 20;
+  const mistSupplies = player?.mistSupplies ?? 20;
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const selectedSnail = snails?.find(s => s.id === selectedId) ?? snails?.[0] ?? null;
 
@@ -599,7 +653,10 @@ export default function GardenPage() {
       )}
 
       <AnimatePresence mode="wait">
-        {selectedSnail && <CarePanel key={selectedSnail.id} snail={selectedSnail as Snail} onSold={handleSold} />}
+        {selectedSnail && (
+          <CarePanel key={selectedSnail.id} snail={selectedSnail as Snail}
+            foodSupplies={foodSupplies} mistSupplies={mistSupplies} onSold={handleSold} />
+        )}
       </AnimatePresence>
     </div>
   );

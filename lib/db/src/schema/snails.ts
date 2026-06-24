@@ -23,6 +23,7 @@ export const snailsTable = pgTable("snails", {
   listingPrice: integer("listing_price"),
   lastFedAt: timestamp("last_fed_at"),
   lastMistedAt: timestamp("last_misted_at"),
+  lastHarvestedAt: timestamp("last_harvested_at"),
   lastInteractedAt: timestamp("last_interacted_at"),
   breedCooldownUntil: timestamp("breed_cooldown_until"),
   parentAId: integer("parent_a_id"),

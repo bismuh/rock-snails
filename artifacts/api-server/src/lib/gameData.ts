@@ -145,6 +145,7 @@ export function computeSellValue(rockRarity: string, mineralRarity: string): num
 
 export const MINUTES = 60 * 1000;
 
+// Needs decay in ~15–25 real minutes. Crystal growth is 6× faster than real-time.
 export function decayNeeds(snail: {
   hunger: number; thirst: number; energy: number;
   lastFedAt: Date | null; lastMistedAt: Date | null;
@@ -153,16 +154,17 @@ export function decayNeeds(snail: {
   const now = Date.now();
   let { hunger, thirst, energy } = snail;
 
-  const fedAgo = snail.lastFedAt ? (now - snail.lastFedAt.getTime()) / MINUTES : 120;
-  const mistedAgo = snail.lastMistedAt ? (now - snail.lastMistedAt.getTime()) / MINUTES : 120;
-  const interactedAgo = snail.lastInteractedAt ? (now - snail.lastInteractedAt.getTime()) / MINUTES : 120;
+  const fedAgo = snail.lastFedAt ? (now - snail.lastFedAt.getTime()) / MINUTES : 25;
+  const mistedAgo = snail.lastMistedAt ? (now - snail.lastMistedAt.getTime()) / MINUTES : 20;
+  const interactedAgo = snail.lastInteractedAt ? (now - snail.lastInteractedAt.getTime()) / MINUTES : 25;
 
-  hunger = Math.max(0, 80 - (fedAgo / 120) * 80);
-  thirst = Math.max(0, 80 - (mistedAgo / 80) * 80);
+  // Hunger drains from 80→0 in 25 minutes; thirst in 20 minutes
+  hunger = Math.max(0, 80 - (fedAgo / 25) * 80);
+  thirst = Math.max(0, 80 - (mistedAgo / 20) * 80);
   if (snail.isAsleep) {
-    energy = Math.min(100, energy + (interactedAgo / 60) * 20);
+    energy = Math.min(100, energy + (interactedAgo / 15) * 20);
   } else {
-    energy = Math.max(0, 80 - (interactedAgo / 90) * 30);
+    energy = Math.max(0, 80 - (interactedAgo / 20) * 30);
   }
 
   return { hunger, thirst, energy };
@@ -176,9 +178,9 @@ export function computeCrystals(
 ): { crystalCount: number; crystalProgress: number; crystalReadyToHarvest: boolean } {
   const baseline = lastHarvestAt ?? createdAt;
   const hoursElapsed = (Date.now() - baseline.getTime()) / (60 * 60 * 1000);
-  // Base: 1 crystal per 2h at 100% happiness for common minerals.
-  // Rarer minerals multiply this down (e.g. legendary = 0.08 → ~25h per crystal).
-  const happinessFactor = (happiness / 100) * 0.5;
+  // Base: 1 crystal per ~20 minutes at 100% happiness for common minerals (6× faster than original).
+  // Rarer minerals multiply this down (e.g. legendary growthRate=0.08 → ~4h per crystal).
+  const happinessFactor = (happiness / 100) * 3.0;
   const rawCrystals = hoursElapsed * happinessFactor * mineralGrowthRate;
   const crystalCount = Math.min(Math.floor(rawCrystals), 10);
   const crystalProgress = rawCrystals < 10 ? rawCrystals - Math.floor(rawCrystals) : 1;

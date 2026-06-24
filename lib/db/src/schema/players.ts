@@ -6,6 +6,8 @@ export const playersTable = pgTable("players", {
   id: serial("id").primaryKey(),
   gems: integer("gems").notNull().default(500),
   totalHarvested: integer("total_harvested").notNull().default(0),
+  foodSupplies: integer("food_supplies").notNull().default(20),
+  mistSupplies: integer("mist_supplies").notNull().default(20),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

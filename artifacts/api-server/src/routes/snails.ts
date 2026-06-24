@@ -14,7 +14,7 @@ export function enrichSnail(snail: typeof snailsTable.$inferSelect) {
   const calcium = snail.calcium;
   const happiness = computeHappiness(hunger, thirst, energy, calcium);
   const mineral = MINERALS.find(m => m.name === snail.crystalMineralType) ?? MINERALS[0];
-  const { crystalCount, crystalProgress, crystalReadyToHarvest } = computeCrystals(happiness, snail.createdAt, snail.lastFedAt, mineral.growthRate);
+  const { crystalCount, crystalProgress, crystalReadyToHarvest } = computeCrystals(happiness, snail.createdAt, snail.lastHarvestedAt, mineral.growthRate);
   const gemsPerHarvest = crystalReadyToHarvest ? computeGemsPerHarvest(crystalCount, mineral, happiness) : 0;
   const sellValue = computeSellValue(snail.rarity, mineral.rarity);
 
@@ -88,10 +88,13 @@ router.post("/snails/:id/feed", async (req, res) => {
   if (!food) return res.status(400).json({ error: "Food not found" });
   const [snail] = await db.select().from(snailsTable).where(eq(snailsTable.id, id));
   if (!snail) return res.status(404).json({ error: "Snail not found" });
+  const player = await getOrCreatePlayer();
+  if (player.foodSupplies <= 0) return res.status(400).json({ error: "Out of food! Buy more supplies." });
   const { hunger } = decayNeeds(snail);
   if (hunger > 85) return res.status(400).json({ error: "Snail is not hungry yet" });
   const newHunger = Math.min(100, hunger + food.hungerRestore);
   const newCalcium = Math.min(100, snail.calcium + food.calciumBonus);
+  await db.update(playersTable).set({ foodSupplies: player.foodSupplies - 1 }).where(eq(playersTable.id, 1));
   const [updated] = await db.update(snailsTable)
     .set({ hunger: newHunger, calcium: newCalcium, lastFedAt: new Date() })
     .where(eq(snailsTable.id, id)).returning();
@@ -103,6 +106,9 @@ router.post("/snails/:id/mist", async (req, res) => {
   if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
   const [snail] = await db.select().from(snailsTable).where(eq(snailsTable.id, id));
   if (!snail) return res.status(404).json({ error: "Snail not found" });
+  const player = await getOrCreatePlayer();
+  if (player.mistSupplies <= 0) return res.status(400).json({ error: "Out of mist! Buy more supplies." });
+  await db.update(playersTable).set({ mistSupplies: player.mistSupplies - 1 }).where(eq(playersTable.id, 1));
   const [updated] = await db.update(snailsTable)
     .set({ thirst: 100, lastMistedAt: new Date() })
     .where(eq(snailsTable.id, id)).returning();
@@ -130,16 +136,16 @@ router.post("/snails/:id/harvest", async (req, res) => {
   if (!snail) return res.status(404).json({ error: "Snail not found" });
   const { hunger, thirst, energy } = decayNeeds(snail);
   const happiness = computeHappiness(hunger, thirst, energy, snail.calcium);
-  const { crystalCount, crystalReadyToHarvest } = computeCrystals(happiness, snail.createdAt, snail.lastFedAt);
+  const mineral = MINERALS.find(m => m.name === snail.crystalMineralType) ?? MINERALS[0];
+  const { crystalCount, crystalReadyToHarvest } = computeCrystals(happiness, snail.createdAt, snail.lastHarvestedAt, mineral.growthRate);
   if (!crystalReadyToHarvest) {
     return res.status(400).json({ error: "No crystals ready to harvest yet — keep your snail happy!" });
   }
-  const mineral = MINERALS.find(m => m.name === snail.crystalMineralType) ?? MINERALS[0];
   const gemsEarned = computeGemsPerHarvest(crystalCount, mineral, happiness);
   const player = await getOrCreatePlayer();
   const newGems = player.gems + gemsEarned;
   await db.update(playersTable).set({ gems: newGems, totalHarvested: player.totalHarvested + gemsEarned }).where(eq(playersTable.id, 1));
-  const [updated] = await db.update(snailsTable).set({ lastFedAt: new Date() }).where(eq(snailsTable.id, id)).returning();
+  const [updated] = await db.update(snailsTable).set({ lastHarvestedAt: new Date() }).where(eq(snailsTable.id, id)).returning();
   return res.json({ gemsEarned, crystalsHarvested: crystalCount, snail: enrichSnail(updated), newPlayerGems: newGems });
 });
 
